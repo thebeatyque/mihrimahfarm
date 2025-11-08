@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mihrimah'ın Çiftliği</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        /* UI Katmanı */
+        #ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Üst Bar */
+        #topBar {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px 25px;
+            border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: flex;
+            gap: 20px;
+            pointer-events: auto;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-icon {
+            font-size: 22px;
+        }
+
+        /* Alt Butonlar */
+        #actionButtons {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-width: 120px;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Mobil Joystick */
+        #joystick {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 120px;
+            height: 120px;
+            pointer-events: auto;
+            display: none;
+        }
+
+        #joystick-base {
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            position: relative;
+            border: 3px solid rgba(255, 255, 255, 0.5);
+        }
+
+        #joystick-stick {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 3px solid rgba(102, 126, 234, 0.8);
+        }
+
+        /* Bildirimler */
+        #notification {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(76, 175, 80, 0.95);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: none;
+            pointer-events: none;
+        }
+
+        /* Mağaza Modal */
+        #shopModal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            display: none;
+            pointer-events: auto;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+        }
+
+        #shopModal h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin: 10px 0;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .shop-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .shop-btn:active {
+            transform: scale(0.95);
+        }
+
+        #closeShop {
+            width: 100%;
+            margin-top: 15px;
+            background: #f44336;
+        }
+
+        /* Yükleme Ekranı */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 1000;
+        }
+
+        #loading h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        #nameForm {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            color: #333;
+            text-align: center;
+            min-width: 300px;
+        }
+
+        #nameForm h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        #nameForm input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+        }
+
+        #nameForm button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #nameForm button:hover {
+            transform: scale(1.02);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #joystick {
+                display: block;
+            }
+
+            #topBar {
+                font-size: 14px;
+                padding: 8px 15px;
+            }
+
+            .action-btn {
+                padding: 12px 18px;
+                font-size: 14px;
+                min-width: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Yükleme Ekranı -->
+    <div id="loading">
+        <h1>🌾 Mihrimah'ın Çiftliği 🐄</h1>
+        <div id="nameForm">
+            <h2>Hoş Geldiniz!</h2>
+            <p style="margin-bottom: 15px;">Çiftliğinize başlamadan önce kendinizi tanıtın:</p>
+            <input type="text" id="playerNameInput" placeholder="Adınız (örn: Mehmet)" maxlength="20">
+            <button onclick="startGameWithName()">Çiftliğe Başla! 🚜</button>
+        </div>
+    </div>
+
+    <!-- Oyun Canvas'ı -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI Katmanı -->
+    <div id="ui">
+        <!-- Üst Bar -->
+        <div id="topBar">
+            <div class="stat">
+                <span class="stat-icon">💰</span>
+                <span id="moneyDisplay">100</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon">🌾</span>
+                <span id="cropDisplay">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon">🥚</span>
+                <span id="productDisplay">0</span>
+            </div>
+        </div>
+
+        <!-- Bildirim -->
+        <div id="notification"></div>
+
+        <!-- Aksiyon Butonları -->
+        <div id="actionButtons">
+            <button class="action-btn" id="plantBtn">🌱 Ek</button>
+            <button class="action-btn" id="harvestBtn">✂️ Biç</button>
+            <button class="action-btn" id="feedBtn">🌾 Besle</button>
+            <button class="action-btn" id="shopBtn">🏪 Mağaza</button>
+        </div>
+
+        <!-- Mobil Joystick -->
+        <div id="joystick">
+            <div id="joystick-base">
+                <div id="joystick-stick"></div>
+            </div>
+        </div>
+
+        <!-- Mağaza Modal -->
+        <div id="shopModal">
+            <h2>🏪 Mağaza</h2>
+            <div class="shop-item">
+                <span>🌱 Tohum (5 adet)</span>
+                <span>💰 20</span>
+                <button class="shop-btn" onclick="buySeeds()">Satın Al</button>
+            </div>
+            <div class="shop-item">
+                <span>🐕 Çoban Köpeği</span>
+                <span>💰 150</span>
+                <button class="shop-btn" onclick="buyAnimal('dog')">Satın Al</button>
+            </div>
+            <div class="shop-item">
+                <span>🐐 Keçi</span>
+                <span>💰 120</span>
+                <button class="shop-btn" onclick="buyAnimal('goat')">Satın Al</button>
+            </div>
+            <div class="shop-item">
+                <span>🐑 Koyun</span>
+                <span>💰 130</span>
+                <button class="shop-btn" onclick="buyAnimal('sheep')">Satın Al</button>
+            </div>
+            <div class="shop-item">
+                <span>🐄 İnek</span>
+                <span>💰 200</span>
+                <button class="shop-btn" onclick="buyAnimal('cow')">Satın Al</button>
+            </div>
+            <div class="shop-item">
+                <span>🐔 Tavuk</span>
+                <span>💰 100</span>
+                <button class="shop-btn" onclick="buyAnimal('chicken')">Satın Al</button>
+            </div>
+            <div class="shop-item">
+                <span>🌾 Ürün Sat (hepsi)</span>
+                <span id="sellValue">💰 0</span>
+                <button class="shop-btn" onclick="sellProducts()">Sat</button>
+            </div>
+            <button class="shop-btn" id="closeShop" onclick="closeShop()">Kapat</button>
+        </div>
+    </div>
+
+    <!-- Three.js Kütüphanesi -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Oyun Kodu -->
+    <script>
+        // Oyun Durumu
+        const gameState = {
+            money: 100,
+            crops: 0,
+            products: 0,
+            seeds: 5,
+            animals: [],
+            fields: [],
+            npcs: [],
+            playerPos: { x: 0, z: 0 },
+            playerName: '',
+            gameStarted: false
+        };
+
+        // Three.js Kurulumu
+        let scene, camera, renderer, player, ground;
+        let farmObjects = [];
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let velocity = new THREE.Vector3();
+        let joystickActive = false;
+        let joystickVector = { x: 0, y: 0 };
+
+        // Sahneyi Oluştur
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+            scene.fog = new THREE.Fog(0x87CEEB, 50, 200);
+
+            // Kamera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 15, 20);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            const canvas = document.getElementById('gameCanvas');
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+
+            // Işıklar
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            sunLight.position.set(50, 50, 50);
+            sunLight.castShadow = true;
+            sunLight.shadow.camera.left = -50;
+            sunLight.shadow.camera.right = 50;
+            sunLight.shadow.camera.top = 50;
+            sunLight.shadow.camera.bottom = -50;
+            scene.add(sunLight);
+
+            // Zemin (Çimen)
+            const groundGeometry = new THREE.PlaneGeometry(100, 100);
+            const groundMaterial = new THREE.MeshStandardMaterial({ color: 0x4CAF50 });
+            ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Oyuncu
+            const playerGroup = new THREE.Group();
+            
+            // Vücut
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.3, 0.3, 1, 8),
+                new THREE.MeshStandardMaterial({ color: 0x3498db })
+            );
+            body.position.y = 1;
+            body.castShadow = true;
+            playerGroup.add(body);
+
+            // Kafa
+            const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.3, 8, 8),
+                new THREE.MeshStandardMaterial({ color: 0xffdbac })
+            );
+            head.position.y = 1.8;
+            head.castShadow = true;
+            playerGroup.add(head);
+
+            // Kollar
+            const armLeft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.1, 0.1, 0.7, 8),
+                new THREE.MeshStandardMaterial({ color: 0x3498db })
+            );
+            armLeft.position.set(-0.4, 1.2, 0);
+            armLeft.castShadow = true;
+            playerGroup.add(armLeft);
+
+            const armRight = armLeft.clone();
+            armRight.position.x = 0.4;
+            playerGroup.add(armRight);
+
+            // Bacaklar
+            const legLeft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.12, 0.12, 0.8, 8),
+                new THREE.MeshStandardMaterial({ color: 0x2c3e50 })
+            );
+            legLeft.position.set(-0.15, 0.4, 0);
+            legLeft.castShadow = true;
+            playerGroup.add(legLeft);
+
+            const legRight = legLeft.clone();
+            legRight.position.x = 0.15;
+            playerGroup.add(legRight);
+
+            player = playerGroup;
+            player.position.set(0, 0, 0);
+            scene.add(player);
+
+            // Çiftlik Nesneleri Oluştur
+            createFarm();
+        }
+
+        // Çiftlik Nesnelerini Oluştur
+        function createFarm() {
+            // Ev
+            const houseGroup = new THREE.Group();
+            const houseBody = new THREE.Mesh(
+                new THREE.BoxGeometry(8, 6, 8),
+                new THREE.MeshStandardMaterial({ color: 0xD84315 })
+            );
+            houseBody.position.y = 3;
+            houseBody.castShadow = true;
+            houseGroup.add(houseBody);
+
+            const roof = new THREE.Mesh(
+                new THREE.ConeGeometry(6, 3, 4),
+                new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+            );
+            roof.position.y = 7.5;
+            roof.rotation.y = Math.PI / 4;
+            roof.castShadow = true;
+            houseGroup.add(roof);
+
+            houseGroup.position.set(-15, 0, -15);
+            scene.add(houseGroup);
+
+            // Ahır
+            const barnGroup = new THREE.Group();
+            const barnBody = new THREE.Mesh(
+                new THREE.BoxGeometry(10, 5, 6),
+                new THREE.MeshStandardMaterial({ color: 0xA52A2A })
+            );
+            barnBody.position.y = 2.5;
+            barnBody.castShadow = true;
+            barnGroup.add(barnBody);
+
+            const barnRoof = new THREE.Mesh(
+                new THREE.BoxGeometry(11, 1, 7),
+                new THREE.MeshStandardMaterial({ color: 0x654321 })
+            );
+            barnRoof.position.y = 5.5;
+            barnRoof.castShadow = true;
+            barnGroup.add(barnRoof);
+
+            barnGroup.position.set(15, 0, -10);
+            scene.add(barnGroup);
+
+            // Ağaçlar
+            for (let i = 0; i < 8; i++) {
+                const tree = createTree();
+                const angle = (i / 8) * Math.PI * 2;
+                tree.position.set(Math.cos(angle) * 30, 0, Math.sin(angle) * 30);
+                scene.add(tree);
+            }
+
+            // Tarlalar (ekim alanları)
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const field = new THREE.Mesh(
+                        new THREE.BoxGeometry(3, 0.1, 3),
+                        new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+                    );
+                    field.position.set(-5 + i * 4, 0.05, 5 + j * 4);
+                    field.receiveShadow = true;
+                    scene.add(field);
+                    gameState.fields.push({ mesh: field, crop: null, planted: false, growTime: 0 });
+                }
+            }
+
+            // Hayvanlar (başlangıç)
+            createAnimal('dog', 12, 0, -8, 'Karabaş');
+            createAnimal('chicken', 18, 0, -12, 'Sarı');
+
+            // Köylü Evleri ve Köylüler
+            createVillageHouse(-20, 0, 10, 0xFF6347);
+            createNPC('Ahmet Amca', -20, 0, 10);
+            
+            createVillageHouse(25, 0, 15, 0x4169E1);
+            createNPC('Fatma Teyze', 25, 0, 15);
+            
+            createVillageHouse(-10, 0, 20, 0x32CD32);
+            createNPC('Ali', -10, 0, 20);
+            
+            createVillageHouse(20, 0, 20, 0xFF1493);
+            createNPC('Ayşe', 20, 0, 20);
+            
+            createVillageHouse(-25, 0, -5, 0xFF8C00);
+            createNPC('Mehmet', -25, 0, -5);
+            
+            createVillageHouse(10, 0, 25, 0x9370DB);
+            createNPC('Zeynep', 10, 0, 25);
+        }
+
+        // Köy Evi Oluştur
+        function createVillageHouse(x, y, z, roofColor) {
+            const houseGroup = new THREE.Group();
+            
+            // Ev gövdesi
+            const houseBody = new THREE.Mesh(
+                new THREE.BoxGeometry(5, 4, 5),
+                new THREE.MeshStandardMaterial({ color: 0xF5DEB3 })
+            );
+            houseBody.position.y = 2;
+            houseBody.castShadow = true;
+            houseGroup.add(houseBody);
+
+            // Çatı
+            const roof = new THREE.Mesh(
+                new THREE.ConeGeometry(4, 2, 4),
+                new THREE.MeshStandardMaterial({ color: roofColor })
+            );
+            roof.position.y = 5;
+            roof.rotation.y = Math.PI / 4;
+            roof.castShadow = true;
+            houseGroup.add(roof);
+
+            // Kapı
+            const door = new THREE.Mesh(
+                new THREE.BoxGeometry(1.2, 2, 0.2),
+                new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+            );
+            door.position.set(0, 1, 2.6);
+            houseGroup.add(door);
+
+            // Pencereler
+            const window1 = new THREE.Mesh(
+                new THREE.BoxGeometry(0.8, 0.8, 0.2),
+                new THREE.MeshStandardMaterial({ color: 0x87CEEB })
+            );
+            window1.position.set(-1.5, 2.5, 2.6);
+            houseGroup.add(window1);
+
+            const window2 = window1.clone();
+            window2.position.set(1.5, 2.5, 2.6);
+            houseGroup.add(window2);
+
+            // Baca
+            const chimney = new THREE.Mesh(
+                new THREE.BoxGeometry(0.5, 1.5, 0.5),
+                new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+            );
+            chimney.position.set(1.5, 5.5, 1);
+            chimney.castShadow = true;
+            houseGroup.add(chimney);
+
+            houseGroup.position.set(x, y, z);
+            scene.add(houseGroup);
+        }
+
+        // Ağaç Oluştur
+        function createTree() {
+            const tree = new THREE.Group();
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.3, 0.5, 3),
+                new THREE.MeshStandardMaterial({ color: 0x8B4513 })
+            );
+            trunk.position.y = 1.5;
+            trunk.castShadow = true;
+            tree.add(trunk);
+
+            const foliage = new THREE.Mesh(
+                new THREE.SphereGeometry(2, 8, 8),
+                new THREE.MeshStandardMaterial({ color: 0x228B22 })
+            );
+            foliage.position.y = 4;
+            foliage.castShadow = true;
+            tree.add(foliage);
+
+            return tree;
+        }
+
+        // Hayvan Oluştur
+        function createAnimal(type, x, y, z, name = '') {
+            const animal = new THREE.Group();
+            let color, bodySize;
+            
+            switch(type) {
+                case 'dog':
+                    color = 0x8B4513;
+                    bodySize = { w: 1.2, h: 0.8, d: 1.5 };
+                    break;
+                case 'goat':
+                    color = 0xD3D3D3;
+                    bodySize = { w: 1, h: 0.9, d: 1.3 };
+                    break;
+                case 'sheep':
+                    color = 0xFFFAFA;
+                    bodySize = { w: 1.2, h: 1, d: 1.4 };
+                    break;
+                case 'cow':
+                    color = 0xFFFFFF;
+                    bodySize = { w: 1.5, h: 1.2, d: 2 };
+                    break;
+                case 'chicken':
+                    color = 0xFFFFFF; // Beyaz tavuk
+                    bodySize = { w: 0.6, h: 0.5, d: 0.8 };
+                    break;
+                default:
+                    color = 0xFFFFFF;
+                    bodySize = { w: 1.5, h: 1, d: 2 };
+            }
+            
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(bodySize.w, bodySize.h, bodySize.d),
+                new THREE.MeshStandardMaterial({ color })
+            );
+            body.position.y = bodySize.h / 2 + 0.2;
+            body.castShadow = true;
+            animal.add(body);
+
+            const head = new THREE.Mesh(
+                new THREE.BoxGeometry(bodySize.w * 0.6, bodySize.h * 0.7, bodySize.d * 0.5),
+                new THREE.MeshStandardMaterial({ color })
+            );
+            head.position.set(0, bodySize.h * 0.8, bodySize.d * 0.6);
+            head.castShadow = true;
+            animal.add(head);
+
+            // Tavuk için kırmızı ibik
+            if (type === 'chicken') {
+                const comb = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.2, 0.3, 0.1),
+                    new THREE.MeshStandardMaterial({ color: 0xFF0000 })
+                );
+                comb.position.set(0, bodySize.h * 0.8 + 0.3, bodySize.d * 0.7);
+                animal.add(comb);
+
+                // Gaga
+                const beak = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.1, 0.2, 4),
+                    new THREE.MeshStandardMaterial({ color: 0xFFD700 })
+                );
+                beak.rotation.x = Math.PI / 2;
+                beak.position.set(0, bodySize.h * 0.7, bodySize.d * 0.8);
+                animal.add(beak);
+            }
+
+            // Kuyruk
+            if (type !== 'chicken') {
+                const tail = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.05, 0.08, 0.4),
+                    new THREE.MeshStandardMaterial({ color })
+                );
+                tail.position.set(0, bodySize.h * 0.5, -bodySize.d * 0.5);
+                tail.rotation.x = Math.PI / 4;
+                animal.add(tail);
+            }
+
+            animal.position.set(x, y, z);
+            animal.userData = { isAnimal: true };
+            scene.add(animal);
+
+            // İsim etiketi oluştur
+            if (!name) {
+                const names = {
+                    dog: ['Karabaş', 'Çomar', 'Pamuk', 'Şanslı'],
+                    goat: ['Kara', 'Boncuk', 'Minnoş', 'Duman'],
+                    sheep: ['Pamukcuk', 'Kar', 'Bulut', 'Pamuk'],
+                    cow: ['Sarıkız', 'Benekli', 'Güzel', 'Prenses'],
+                    chicken: ['Sarı', 'Cıvıl', 'Kırmızı', 'Gaga']
+                };
+                name = names[type][Math.floor(Math.random() * names[type].length)];
+            }
+
+            gameState.animals.push({
+                mesh: animal,
+                type,
+                name,
+                fed: false,
+                lastFeedTime: 0,
+                wanderAngle: Math.random() * Math.PI * 2,
+                wanderTime: 0
+            });
+
+            return animal;
+        }
+
+        // NPC (Köylü) Oluştur
+        function createNPC(name, x, y, z) {
+            const npc = new THREE.Group();
+            
+            // Rastgele kıyafet rengi
+            const colors = [0xFF6347, 0x4169E1, 0x32CD32, 0xFF1493, 0xFF8C00, 0x9370DB];
+            const shirtColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            // Vücut
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.3, 0.3, 1, 8),
+                new THREE.MeshStandardMaterial({ color: shirtColor })
+            );
+            body.position.y = 1;
+            body.castShadow = true;
+            npc.add(body);
+
+            // Kafa
+            const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.3, 8, 8),
+                new THREE.MeshStandardMaterial({ color: 0xffdbac })
+            );
+            head.position.y = 1.8;
+            head.castShadow = true;
+            npc.add(head);
+
+            // Kollar
+            const armLeft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.1, 0.1, 0.7, 8),
+                new THREE.MeshStandardMaterial({ color: shirtColor })
+            );
+            armLeft.position.set(-0.4, 1.2, 0);
+            armLeft.castShadow = true;
+            npc.add(armLeft);
+
+            const armRight = armLeft.clone();
+            armRight.position.x = 0.4;
+            npc.add(armRight);
+
+            // Bacaklar
+            const legLeft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.12, 0.12, 0.8, 8),
+                new THREE.MeshStandardMaterial({ color: 0x2c3e50 })
+            );
+            legLeft.position.set(-0.15, 0.4, 0);
+            legLeft.castShadow = true;
+            npc.add(legLeft);
+
+            const legRight = legLeft.clone();
+            legRight.position.x = 0.15;
+            npc.add(legRight);
+
+            npc.position.set(x, y, z);
+            npc.userData = { isNPC: true };
+            scene.add(npc);
+
+            gameState.npcs.push({
+                mesh: npc,
+                name,
+                homeX: x,
+                homeZ: z,
+                wanderAngle: Math.random() * Math.PI * 2,
+                wanderTime: 0,
+                chatCooldown: 0
+            });
+
+            return npc;
+        }
+
+        // Bitki Oluştur
+        function createCrop(x, z, type = 'wheat') {
+            const cropGroup = new THREE.Group();
+            let color, finalHeight;
+            
+            switch(type) {
+                case 'wheat':
+                    color = 0xFFD700;
+                    finalHeight = 1.5;
+                    break;
+                case 'tomato':
+                    color = 0xFF6347;
+                    finalHeight = 1.2;
+                    break;
+                case 'carrot':
+                    color = 0xFF8C00;
+                    finalHeight = 0.8;
+                    break;
+                default:
+                    color = 0x8BC34A;
+                    finalHeight = 1;
+            }
+            
+            const stem = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.05, 0.05, 0.2),
+                new THREE.MeshStandardMaterial({ color: 0x2E7D32 })
+            );
+            stem.position.y = 0.1;
+            cropGroup.add(stem);
+
+            const fruit = new THREE.Mesh(
+                new THREE.SphereGeometry(0.15, 8, 8),
+                new THREE.MeshStandardMaterial({ color })
+            );
+            fruit.position.y = 0.25;
+            cropGroup.add(fruit);
+
+            cropGroup.position.set(x, 0, z);
+            cropGroup.userData = { type, finalHeight, currentHeight: 0.2 };
+            scene.add(cropGroup);
+            return cropGroup;
+        }
+
+        // Bitki Büyüt
+        function growCrop(crop) {
+            if (crop.userData.currentHeight < crop.userData.finalHeight) {
+                crop.userData.currentHeight += 0.02;
+                crop.scale.y = Math.min(crop.userData.currentHeight / 0.2, crop.userData.finalHeight / 0.2);
+                crop.position.y = (crop.scale.y * 0.2) / 2;
+            }
+        }
+
+        // Kontroller
+        function setupControls() {
+            document.addEventListener('keydown', (e) => {
+                switch(e.key.toLowerCase()) {
+                    case 'w': case 'arrowup': moveForward = true; break;
+                    case 's': case 'arrowdown': moveBackward = true; break;
+                    case 'a': case 'arrowleft': moveLeft = true; break;
+                    case 'd': case 'arrowright': moveRight = true; break;
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                switch(e.key.toLowerCase()) {
+                    case 'w': case 'arrowup': moveForward = false; break;
+                    case 's': case 'arrowdown': moveBackward = false; break;
+                    case 'a': case 'arrowleft': moveLeft = false; break;
+                    case 'd': case 'arrowright': moveRight = false; break;
+                }
+            });
+
+            // Mobil Joystick
+            const joystickBase = document.getElementById('joystick-base');
+            const joystickStick = document.getElementById('joystick-stick');
+
+            joystickBase.addEventListener('touchstart', handleJoystickStart);
+            joystickBase.addEventListener('touchmove', handleJoystickMove);
+            joystickBase.addEventListener('touchend', handleJoystickEnd);
+
+            function handleJoystickStart(e) {
+                e.preventDefault();
+                joystickActive = true;
+            }
+
+            function handleJoystickMove(e) {
+                if (!joystickActive) return;
+                e.preventDefault();
+                
+                const touch = e.touches[0];
+                const rect = joystickBase.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                
+                let deltaX = touch.clientX - centerX;
+                let deltaY = touch.clientY - centerY;
+                
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                const maxDistance = rect.width / 2 - 25;
+                
+                if (distance > maxDistance) {
+                    deltaX = (deltaX / distance) * maxDistance;
+                    deltaY = (deltaY / distance) * maxDistance;
+                }
+                
+                joystickStick.style.transform = `translate(calc(-50% + ${deltaX}px), calc(-50% + ${deltaY}px))`;
+                
+                joystickVector.x = deltaX / maxDistance;
+                joystickVector.y = -deltaY / maxDistance;
+            }
+
+            function handleJoystickEnd(e) {
+                e.preventDefault();
+                joystickActive = false;
+                joystickStick.style.transform = 'translate(-50%, -50%)';
+                joystickVector.x = 0;
+                joystickVector.y = 0;
+            }
+
+            // Buton Olayları
+            document.getElementById('plantBtn').addEventListener('click', plantSeed);
+            document.getElementById('harvestBtn').addEventListener('click', harvestCrop);
+            document.getElementById('feedBtn').addEventListener('click', feedAnimal);
+            document.getElementById('shopBtn').addEventListener('click', openShop);
+        }
+
+        // Tohum Ek
+        function plantSeed() {
+            if (gameState.seeds <= 0) {
+                showNotification('❌ Tohum kalmadı!');
+                return;
+            }
+
+            const nearField = gameState.fields.find(f => {
+                const dist = Math.sqrt(
+                    Math.pow(player.position.x - f.mesh.position.x, 2) +
+                    Math.pow(player.position.z - f.mesh.position.z, 2)
+                );
+                return dist < 5 && !f.planted;
+            });
+
+            if (nearField) {
+                gameState.seeds--;
+                nearField.planted = true;
+                nearField.growTime = Date.now();
+                
+                // Rastgele bitki türü seç
+                const cropTypes = ['wheat', 'tomato', 'carrot'];
+                const randomType = cropTypes[Math.floor(Math.random() * cropTypes.length)];
+                nearField.cropType = randomType;
+                
+                nearField.crop = createCrop(nearField.mesh.position.x, nearField.mesh.position.z, randomType);
+                showNotification('🌱 Tohum ekildi!');
+            } else {
+                showNotification('❌ Tarla bulunamadı!');
+            }
+        }
+
+        // Ürün Biç
+        function harvestCrop() {
+            const nearField = gameState.fields.find(f => {
+                if (!f.planted) return false;
+                const dist = Math.sqrt(
+                    Math.pow(player.position.x - f.mesh.position.x, 2) +
+                    Math.pow(player.position.z - f.mesh.position.z, 2)
+                );
+                const growthTime = (Date.now() - f.growTime) / 1000;
+                return dist < 5 && growthTime > 60; // 1 dakika
+            });
+
+            if (nearField) {
+                gameState.crops += 1;
+                scene.remove(nearField.crop);
+                nearField.planted = false;
+                nearField.crop = null;
+                const cropEmoji = nearField.cropType === 'wheat' ? '🌾' : nearField.cropType === 'tomato' ? '🍅' : '🥕';
+                showNotification(`✂️ ${cropEmoji} Ürün biçildi! +1`);
+                updateUI();
+            } else {
+                showNotification('❌ Biçilecek ürün yok veya henüz büyümedi!');
+            }
+        }
+
+        // Hayvan Besle
+        function feedAnimal() {
+            const nearAnimal = gameState.animals.find(a => {
+                const dist = Math.sqrt(
+                    Math.pow(player.position.x - a.mesh.position.x, 2) +
+                    Math.pow(player.position.z - a.mesh.position.z, 2)
+                );
+                return dist < 5 && !a.fed;
+            });
+
+            if (nearAnimal) {
+                nearAnimal.fed = true;
+                nearAnimal.lastFeedTime = Date.now();
+                gameState.products += 1;
+                const animalEmoji = {
+                    dog: '🐕',
+                    goat: '🐐',
+                    sheep: '🐑',
+                    cow: '🐄',
+                    chicken: '🐔'
+                }[nearAnimal.type];
+                showNotification(`🌾 ${animalEmoji} ${nearAnimal.name} beslendi! +1 ürün`);
+                updateUI();
+
+                setTimeout(() => {
+                    nearAnimal.fed = false;
+                }, 20000);
+            } else {
+                showNotification('❌ Yakında aç hayvan yok!');
+            }
+        }
+
+        // Mağaza
+        function openShop() {
+            document.getElementById('shopModal').style.display = 'block';
+            document.getElementById('sellValue').textContent = `💰 ${(gameState.crops * 15 + gameState.products * 25)}`;
+        }
+
+        function closeShop() {
+            document.getElementById('shopModal').style.display = 'none';
+        }
+
+        function buySeeds() {
+            if (gameState.money >= 20) {
+                gameState.money -= 20;
+                gameState.seeds += 5;
+                showNotification('🌱 5 tohum satın alındı!');
+                updateUI();
+            } else {
+                showNotification('❌ Yetersiz para!');
+            }
+        }
+
+        function buyAnimal(type) {
+            const costs = {
+                dog: 150,
+                goat: 120,
+                sheep: 130,
+                cow: 200,
+                chicken: 100
+            };
+            const cost = costs[type];
+            
+            if (gameState.money >= cost) {
+                // İsim sor
+                const animalNames = {
+                    dog: ['Karabaş', 'Çomar', 'Pamuk', 'Şanslı', 'Kara', 'Bozkurt'],
+                    goat: ['Kara', 'Boncuk', 'Minnoş', 'Duman', 'Fındık', 'Çıtır'],
+                    sheep: ['Pamukcuk', 'Kar', 'Bulut', 'Pamuk', 'Tüylü', 'Yumuş'],
+                    cow: ['Sarıkız', 'Benekli', 'Güzel', 'Prenses', 'Lale', 'Gül'],
+                    chicken: ['Sarı', 'Cıvıl', 'Kırmızı', 'Gaga', 'Pıt', 'Civciv']
+                };
+                
+                const defaultName = animalNames[type][Math.floor(Math.random() * animalNames[type].length)];
+                const name = prompt(`Yeni ${type === 'dog' ? 'köpeğinize' : type === 'goat' ? 'keçinize' : type === 'sheep' ? 'koyununuza' : type === 'cow' ? 'ineğinize' : 'tavuğunuza'} isim verin:`, defaultName) || defaultName;
+                
+                gameState.money -= cost;
+                const x = 15 + (Math.random() - 0.5) * 8;
+                const z = -10 + (Math.random() - 0.5) * 8;
+                const newAnimal = createAnimal(type, x, 0, z, name);
+                
+                // Görsel efekt - Hayvan beliriyor
+                newAnimal.scale.set(0.1, 0.1, 0.1);
+                const targetScale = 1;
+                const animateAppear = () => {
+                    if (newAnimal.scale.x < targetScale) {
+                        newAnimal.scale.x += 0.05;
+                        newAnimal.scale.y += 0.05;
+                        newAnimal.scale.z += 0.05;
+                        requestAnimationFrame(animateAppear);
+                    }
+                };
+                animateAppear();
+                
+                const emoji = { dog: '🐕', goat: '🐐', sheep: '🐑', cow: '🐄', chicken: '🐔' }[type];
+                showNotification(`${emoji} ${name} çiftliğe geldi!`);
+                updateUI();
+                closeShop();
+            } else {
+                showNotification('❌ Yetersiz para!');
+            }
+        }
+
+        function sellProducts() {
+            const total = gameState.crops * 15 + gameState.products * 25;
+            if (total > 0) {
+                gameState.money += total;
+                gameState.crops = 0;
+                gameState.products = 0;
+                showNotification(`💰 ${total} para kazanıldı!`);
+                updateUI();
+                closeShop();
+            } else {
+                showNotification('❌ Satılacak ürün yok!');
+            }
+        }
+
+        // Bildirim Göster
+        function showNotification(message) {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.style.display = 'block';
+            setTimeout(() => {
+                notif.style.display = 'none';
+            }, 2000);
+        }
+
+        // UI Güncelle
+        function updateUI() {
+            document.getElementById('moneyDisplay').textContent = gameState.money;
+            document.getElementById('cropDisplay').textContent = gameState.crops;
+            document.getElementById('productDisplay').textContent = gameState.products;
+        }
+
+        // Oyuncu Hareketi
+        function updatePlayer(delta) {
+            velocity.x = 0;
+            velocity.z = 0;
+
+            if (joystickActive) {
+                velocity.x = joystickVector.x;
+                velocity.z = joystickVector.y;
+            } else {
+                if (moveForward) velocity.z -= 1;
+                if (moveBackward) velocity.z += 1;
+                if (moveLeft) velocity.x -= 1;
+                if (moveRight) velocity.x += 1;
+            }
+
+            if (velocity.length() > 0) {
+                velocity.normalize();
+                player.position.x += velocity.x * 10 * delta;
+                player.position.z += velocity.z * 10 * delta;
+
+                // Sınırlar
+                player.position.x = Math.max(-45, Math.min(45, player.position.x));
+                player.position.z = Math.max(-45, Math.min(45, player.position.z));
+
+                // Yönelim
+                player.rotation.y = Math.atan2(velocity.x, velocity.z);
+            }
+
+            // Kamera takip
+            camera.position.x = player.position.x;
+            camera.position.z = player.position.z + 20;
+            camera.position.y = 15;
+            camera.lookAt(player.position);
+        }
+
+        // Bitkileri Güncelle
+        function updateCrops() {
+            gameState.fields.forEach(field => {
+                if (field.planted && field.crop) {
+                    const growthTime = (Date.now() - field.growTime) / 1000;
+                    if (growthTime < 60) { // 1 dakika
+                        growCrop(field.crop);
+                    }
+                }
+            });
+        }
+
+        // Hayvanları Güncelle (Dolaşma)
+        function updateAnimals(delta) {
+            gameState.animals.forEach(animal => {
+                animal.wanderTime += delta;
+                
+                if (animal.wanderTime > 3) {
+                    animal.wanderAngle = Math.random() * Math.PI * 2;
+                    animal.wanderTime = 0;
+                }
+
+                const speed = 0.5 * delta;
+                animal.mesh.position.x += Math.cos(animal.wanderAngle) * speed;
+                animal.mesh.position.z += Math.sin(animal.wanderAngle) * speed;
+
+                // Ahır çevresinde kal
+                const distFromBarn = Math.sqrt(
+                    Math.pow(animal.mesh.position.x - 15, 2) + 
+                    Math.pow(animal.mesh.position.z + 10, 2)
+                );
+                
+                if (distFromBarn > 10) {
+                    animal.wanderAngle = Math.atan2(-10 - animal.mesh.position.z, 15 - animal.mesh.position.x);
+                }
+
+                // Yönelim
+                animal.mesh.rotation.y = animal.wanderAngle + Math.PI / 2;
+            });
+        }
+
+        // NPC'leri Güncelle (Dolaşma)
+        function updateNPCs(delta) {
+            gameState.npcs.forEach(npc => {
+                npc.wanderTime += delta;
+                npc.chatCooldown -= delta;
+                
+                if (npc.wanderTime > 4) {
+                    npc.wanderAngle = Math.random() * Math.PI * 2;
+                    npc.wanderTime = 0;
+                }
+
+                const speed = 0.8 * delta;
+                npc.mesh.position.x += Math.cos(npc.wanderAngle) * speed;
+                npc.mesh.position.z += Math.sin(npc.wanderAngle) * speed;
+
+                // Evinin çevresinde kal
+                const distFromHome = Math.sqrt(
+                    Math.pow(npc.mesh.position.x - npc.homeX, 2) + 
+                    Math.pow(npc.mesh.position.z - npc.homeZ, 2)
+                );
+                
+                if (distFromHome > 8) {
+                    npc.wanderAngle = Math.atan2(npc.homeZ - npc.mesh.position.z, npc.homeX - npc.mesh.position.x);
+                }
+
+                // Yönelim
+                npc.mesh.rotation.y = npc.wanderAngle + Math.PI / 2;
+
+                // Oyuncuya yakınsa konuş
+                const distToPlayer = Math.sqrt(
+                    Math.pow(player.position.x - npc.mesh.position.x, 2) + 
+                    Math.pow(player.position.z - npc.mesh.position.z, 2)
+                );
+
+                if (distToPlayer < 3 && npc.chatCooldown <= 0) {
+                    npcChat(npc);
+                    npc.chatCooldown = 10; // 10 saniye cooldown
+                }
+            });
+        }
+
+        // NPC Konuşma
+        function npcChat(npc) {
+            const messages = [
+                `${npc.name}: Merhaba ${gameState.playerName}! Çiftlik nasıl gidiyor?`,
+                `${npc.name}: Bugün hava çok güzel!`,
+                `${npc.name}: Hayvanlarına iyi bak!`,
+                `${npc.name}: Tarlaların harika görünüyor!`,
+                `${npc.name}: Pazarda iyi fiyatlar varmış!`,
+                `${npc.name}: Yeni hayvan almayı düşünüyor musun?`
+            ];
+            const message = messages[Math.floor(Math.random() * messages.length)];
+            showNotification(message);
+        }
+
+        // Oyun Başlatma Fonksiyonu
+        function startGameWithName() {
+            const nameInput = document.getElementById('playerNameInput').value.trim();
+            if (nameInput === '') {
+                alert('Lütfen bir isim girin!');
+                return;
+            }
+            gameState.playerName = nameInput;
+            gameState.gameStarted = true;
+            document.getElementById('loading').style.display = 'none';
+            showNotification(`🎉 Hoş geldin ${nameInput}! Çiftliğine başla!`);
+        }
+
+        // Animasyon Döngüsü
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+
+            updatePlayer(delta);
+            updateCrops();
+            updateAnimals(delta);
+            updateNPCs(delta);
+
+            renderer.render(scene, camera);
+        }
+
+        // Pencere Yeniden Boyutlandırma
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Oyunu Başlat
+        function startGame() {
+            initScene();
+            setupControls();
+            updateUI();
+            animate();
+        }
+
+        // Sayfa yüklendiğinde oyunu başlat
+        window.addEventListener('load', startGame);
+
+        // Global fonksiyonlar
+        window.startGameWithName = startGameWithName;
+    </script>
+</body>
+</html>
